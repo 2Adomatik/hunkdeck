@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HunkDeck · Пошаговое ревью кода</title>
+<style>@@css@@</style>
+</head><body>
+<header><nav>
+<strong class="brand"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 9 16 2l14 7-14 7z" fill="currentColor"/><path d="m2 15 14 7 14-7M2 21l14 7 14-7"/></svg>HunkDeck</strong>
+<span id="label">Пошаговое ревью кода</span>
+<button id="import">Открыть diff</button><button id="save" class="primary">Экспорт <span>↓</span></button>
+</nav></header>
+<main>
+<div class="top">
+<div id="summary"></div>
+<div class="tools"><button id="focus" title="Режим показа (F)">Показ</button><button id="edit">Изменить пояснение</button></div>
+</div>
+<div class="workspace">
+<aside>
+<div class="row"><h2>Порядок разбора</h2><div class="sort"><button id="up" title="Сдвинуть вверх" aria-label="Сдвинуть вверх">↑</button><button id="down" title="Сдвинуть вниз" aria-label="Сдвинуть вниз">↓</button></div></div>
+<ol id="list"></ol>
+</aside>
+<section>
+<div class="where"><span id="position"></span><span id="kind"></span></div>
+<h1 id="title"></h1>
+<p id="note"></p>
+<div class="editor">
+<div class="row path"><span id="path"></span><div id="delta"></div></div>
+<div id="code" tabindex="0" aria-label="Изменения кода"></div>
+</div>
+<div class="bottom">
+<button id="prev" aria-label="Предыдущий слайд">← <span>Назад</span></button>
+<div id="progress"><div></div></div>
+<button id="next" aria-label="Следующий слайд"><span>Далее</span> →</button>
+</div>
+</section>
+</div>
+<footer><span id="status" role="status">Перетащите патч в окно для разбора</span><span>← → листать &nbsp; · &nbsp; F показ &nbsp; · &nbsp; E правка</span></footer>
+</main>
+<dialog id="inputDialog">
+<button class="close" aria-label="Закрыть окно">×</button>
+<h2>Новый разбор</h2>
+<p>Вставьте unified diff или откройте патч в UTF-8 до 5 МиБ. Новый разбор заменит текущий в этой вкладке.</p>
+<code>git diff --no-color --output=changes.diff</code>
+<textarea id="patch" rows="9" spellcheck="false" aria-label="Вставьте unified diff" placeholder="diff --git a/… b/…"></textarea>
+<p role="alert" id="error"></p>
+<div class="row"><input type="file" id="file" hidden accept=".diff,.patch,.txt"><button id="choose">Выбрать файл</button><button class="primary" id="apply">Создать слайды</button></div>
+</dialog>
+<dialog id="notes">
+<button class="close" aria-label="Закрыть окно">×</button>
+<h2>Изменить слайд</h2>
+<label>Заголовок<input id="caption" maxlength="100"></label>
+<label>На что обратить внимание при проверке?<textarea id="comment" rows="6" maxlength="1200"></textarea></label>
+<button id="update" class="primary">Сохранить</button>
+</dialog>
+<dialog id="confirm">
+<button class="close" aria-label="Закрыть окно">×</button>
+<h2>Скачать разбор</h2>
+<p>В HTML попадут все разобранные изменения, пути и пояснения. Любой, кто откроет файл, сможет прочитать код. Перед отправкой проверьте, нет ли в нём конфиденциальных данных.</p>
+<button class="primary" id="download">Скачать HTML</button>
+<p>Для описания Pull Request можно сохранить план в Markdown. В нём будут имена файлов, номера строк, заголовки, заметки и ссылка на HunkDeck. Блоки кода не включаются.</p>
+<button id="markdown">Скачать план .md</button>
+</dialog>
+<script type="application/json" id="data">@@data@@</script>
+<script>@@code@@</script>
+</body></html>

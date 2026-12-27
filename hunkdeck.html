@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HunkDeck · Пошаговое ревью кода</title>
+<style>*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#101114;--line:#303239;--ink:#f3f4f7;--muted:#a2a5b0;--accent:#bcadff;--green:#85e6ab;--red:#ff9a97;--mono:Consolas,"Liberation Mono",monospace}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Arial,sans-serif;margin:0}
+header{border-bottom:1px solid var(--line);background:#15161a}
+nav,main{max-width:1390px;width:92%;margin:auto}
+nav,.brand,.top,.row,.where,.bottom,footer,.tools,.sort{display:flex;align-items:center}
+nav{height:80px;gap:14px}
+.brand{font-size:25px;letter-spacing:-1px;gap:10px}
+.brand svg,#position,.sort button:hover{color:var(--accent)}
+#label{margin-right:auto;color:var(--muted);padding:0 20px;margin-left:10px;border-left:1px solid var(--line);font-size:14px}
+button,input,textarea{font:inherit;color:inherit}
+button{border:1px solid #393b42;background:#212228;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;padding:10px 17px;transition:background .16s,transform .16s}
+button:hover:enabled{background:#32343c}
+button:active:enabled{transform:translateY(1px)}
+button:disabled{opacity:.42;cursor:default}
+.primary,#next{background:var(--accent);border-color:transparent;color:#151225}
+.primary:hover:enabled,#next:hover:enabled{background:#d1c6ff}
+.primary span{padding-left:12px}
+.top,.row,.bottom,footer{justify-content:space-between;gap:14px}
+.top{margin:27px 0}
+#summary,#delta,.where,.path,footer,.idx,.detail{font:14px/1.5 var(--mono)}
+#summary{color:#c3c4cf}
+.plus{color:var(--green)}.minus{color:var(--red)}
+.tools{gap:10px}
+.tools button{padding:7px 14px;background:none;color:#dfdfe7}
+.workspace{display:grid;grid-template-columns:24% minmax(0,1fr);gap:4%}
+aside{border-right:1px solid var(--line);padding-right:22px}
+aside .row{padding:0 6px 16px}
+h2{font-size:17px;font-weight:600;margin:0}
+.sort button,.close{background:none;border:none;padding:2px 9px;font-size:18px}
+ol{list-style:none;padding:0;margin:0;max-height:68vh;overflow:auto}
+li button{width:100%;text-align:left;background:none;border:1px solid transparent;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:13px;padding:15px 11px;margin:2px 0}
+.idx,.detail{font-size:13px;color:var(--muted)}
+.idx{grid-row:1/3;padding-top:1px}
+li button strong,.detail{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.detail{margin-top:5px}
+li button[aria-current]{background:#252338;border-color:#494165}
+li button[aria-current] .idx,li button[aria-current] strong{color:#c7bcff}
+.where{gap:16px;text-transform:uppercase;letter-spacing:1.2px;font-size:12px;color:var(--muted);margin:7px 0 16px}
+#kind{border-left:1px solid var(--line);padding-left:16px}
+h1{font-size:clamp(32px,3.8vw,60px);letter-spacing:-.043em;font-weight:620;line-height:1.1;margin:0 0 14px;overflow-wrap:anywhere}
+#note,dialog p{color:#b4b6c1;font-size:17px;max-width:72ch;white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0 26px}
+.editor{background:#16181e;border:1px solid #34363f;border-radius:12px;overflow:hidden}
+.path{background:#202229;padding:16px 21px;border-bottom:1px solid #34363f}
+#path{overflow-wrap:anywhere}#delta{white-space:nowrap}
+#code{overflow:auto;max-height:53vh;padding:14px 0 20px;font:15px/1.88 var(--mono);tab-size:4;min-height:180px}
+.line{display:flex;width:max-content;min-width:100%;white-space:pre;padding-right:24px}
+.line i,.line b{font-style:normal;text-align:right;width:5ch;flex:none;color:#888e9e;font-weight:400;user-select:none}
+.line b{width:4ch;text-align:center}
+.add{background:#193329;color:#b1f5c7}.add b{color:var(--green)}
+.del{background:#3a232b;color:#ffc0bf}.del b{color:var(--red)}
+.hunk{color:#beb1ff;padding-left:22px;margin-bottom:8px}
+.bottom{margin:20px 0}
+.bottom button{min-width:110px}
+.bottom span{padding:0 6px}
+#progress{width:39%;background:#34353d;height:4px;border-radius:4px}
+#progress div{background:var(--accent);height:100%;transition:width .18s}
+footer{padding:22px 0;margin-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;flex-wrap:wrap}
+dialog{background:#1b1c21;color:var(--ink);border:1px solid #42434a;border-radius:14px;width:min(94%,570px);padding:28px}
+dialog h2{font-size:23px}
+dialog::backdrop{background:#080912b8}
+dialog p,#error{font-size:15px;margin-bottom:16px}
+dialog code{font:14px var(--mono);color:var(--accent);overflow-wrap:anywhere}
+.close{float:right}
+label{display:block;color:#ceced8;font-size:14px;margin-top:20px}
+textarea,input{width:100%;display:block;background:var(--bg);padding:12px 14px;border:1px solid #464852;border-radius:7px;margin:10px 0 18px;font:15px/1.5 var(--mono);color:white;resize:vertical}
+#error{color:var(--red)}
+[hidden],.focus aside{display:none!important}
+.focus .workspace{display:block;max-width:1100px;margin:auto}
+.focus #code{max-height:60vh}
+@media(max-width:1000px){.workspace{grid-template-columns:27% minmax(0,1fr);gap:3%}aside{padding-right:12px}#code{font-size:14px}.idx{display:none}li button{display:block}li button strong,.detail{display:block}}
+@media(max-width:800px){
+nav{height:68px;gap:8px}.brand{margin-right:auto;font-size:20px;gap:7px}.brand svg{width:25px}
+#label,.primary span{display:none}
+button,.tools button{padding:9px 11px;font-size:13px}
+.workspace{display:flex;flex-direction:column;gap:23px}
+aside{border:none;padding:0}aside .row{padding:0 0 5px}
+aside h2{font-size:14px}ol{display:flex;gap:8px}li{min-width:156px;max-width:156px}
+li button{padding:9px;border-color:#33353d;margin:0}li strong,.detail{font-size:12px}
+.top{flex-wrap:wrap;margin:15px 0;gap:9px}#summary{font-size:13px}
+#code{font-size:13px}.line i{width:4ch}.line b{width:3ch}
+#note{font-size:15px;margin-bottom:18px}.path,#delta{font-size:12px}.path{padding:11px 14px}
+.bottom button{min-width:auto}footer{margin-top:5px;font-size:12px}
+}
+@media(max-width:540px){nav{gap:7px}.brand{font-size:17px}.brand svg{width:21px}nav button{font-size:12px;padding:8px}#summary{width:100%}.top{margin:12px 0}.tools{gap:8px}.where{letter-spacing:.5px}}
+@media(max-width:360px){.brand{font-size:14px}.brand svg{display:none}nav button{padding:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}</style>
+</head><body>
+<header><nav>
+<strong class="brand"><svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 9 16 2l14 7-14 7z" fill="currentColor"/><path d="m2 15 14 7 14-7M2 21l14 7 14-7"/></svg>HunkDeck</strong>
+<span id="label">Пошаговое ревью кода</span>
+<button id="import">Открыть diff</button><button id="save" class="primary">Экспорт <span>↓</span></button>
+</nav></header>
+<main>
+<div class="top">
+<div id="summary"></div>
+<div class="tools"><button id="focus" title="Режим показа (F)">Показ</button><button id="edit">Изменить пояснение</button></div>
+</div>
+<div class="workspace">
+<aside>
+<div class="row"><h2>Порядок разбора</h2><div class="sort"><button id="up" title="Сдвинуть вверх" aria-label="Сдвинуть вверх">↑</button><button id="down" title="Сдвинуть вниз" aria-label="Сдвинуть вниз">↓</button></div></div>
+<ol id="list"></ol>
+</aside>
+<section>
+<div class="where"><span id="position"></span><span id="kind"></span></div>
+<h1 id="title"></h1>
+<p id="note"></p>
+<div class="editor">
+<div class="row path"><span id="path"></span><div id="delta"></div></div>
+<div id="code" tabindex="0" aria-label="Изменения кода"></div>
+</div>
+<div class="bottom">
+<button id="prev" aria-label="Предыдущий слайд">← <span>Назад</span></button>
+<div id="progress"><div></div></div>
+<button id="next" aria-label="Следующий слайд"><span>Далее</span> →</button>
+</div>
+</section>
+</div>
+<footer><span id="status" role="status">Перетащите патч в окно для разбора</span><span>← → листать &nbsp; · &nbsp; F показ &nbsp; · &nbsp; E правка</span></footer>
+</main>
+<dialog id="inputDialog">
+<button class="close" aria-label="Закрыть окно">×</button>
+<h2>Новый разбор</h2>
+<p>Вставьте unified diff или откройте патч в UTF-8 до 5 МиБ. Новый разбор заменит текущий в этой вкладке.</p>
+<code>git diff --no-color --output=changes.diff</code>
+<textarea id="patch" rows="9" spellcheck="false" aria-label="Вставьте unified diff" placeholder="diff --git a/… b/…"></textarea>
+<p role="alert" id="error"></p>
+<div class="row"><input type="file" id="file" hidden accept=".diff,.patch,.txt"><button id="choose">Выбрать файл</button><button class="primary" id="apply">Создать слайды</button></div>
+</dialog>
+<dialog id="notes">
+<button class="close" aria-label="Закрыть окно">×</button>
+<h2>Изменить слайд</h2>
+<label>Заголовок<input id="caption" maxlength="100"></label>
+<label>На что обратить внимание при проверке?<textarea id="comment" rows="6" maxlength="1200"></textarea></label>
+<button id="update" class="primary">Сохранить</button>
+</dialog>
+<dialog id="confirm">
+<button class="close" aria-label="Закрыть окно">×</button>
+<h2>Скачать разбор</h2>
+<p>В HTML попадут все разобранные изменения, пути и пояснения. Любой, кто откроет файл, сможет прочитать код. Перед отправкой проверьте, нет ли в нём конфиденциальных данных.</p>
+<button class="primary" id="download">Скачать HTML</button>
+<p>Для описания Pull Request можно сохранить план в Markdown. В нём будут имена файлов, номера строк, заголовки, заметки и ссылка на HunkDeck. Блоки кода не включаются.</p>
+<button id="markdown">Скачать план .md</button>
+</dialog>
+<script type="application/json" id="data">null</script>
+<script>'use strict';
+
+// Git quotes paths containing tabs, newlines and sometimes non-ASCII bytes.
+function pathName(value) {
+  let name=value.split('\t')[0];
+  if (name.startsWith('"') && name.endsWith('"')) {
+    name=name.slice(1,-1).replace(/\\(?:[0-7]{3}|.)/g,seq=>{
+      if (seq.length===4) return String.fromCharCode(parseInt(seq.slice(1),8));
+      return ({'\\t':'\t','\\n':'\n','\\r':'\r'})[seq] ?? seq.slice(1);
+    });
+    try { name=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(name,c=>c.charCodeAt(0))); }
+    catch { /* Leave unusual mixed byte paths readable. */ }
+  }
+  return name.replace(/^[ab]\//,'');
+}
+
+function parsePatch(text) {
+  if (text.length>5*1024*1024) throw Error('Патч больше 5 МиБ. Выберите меньше файлов.');
+  if (text.includes('\0')) throw Error('Нужен патч в UTF-8. Создайте его командой git diff --output=changes.diff');
+  const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/);
+  const slides=[];
+  let file=null, h=null, oldLeft=0, newLeft=0, oldLine, newLine;
+  function add(data) {
+    if (slides.length>=1500) throw Error('Over 1,500 slides. Select fewer files.');
+    slides.push({id:slides.length+1,title:'',note:'',...data});
+  }
+  function finish() {
+    if (!file) return;
+    if (!file.count && file.meta.length) {
+      add({file:file.path,kind:file.binary?'Binary':'Metadata',heading:'',rows:file.meta.map(text=>({text,mark:' '}))});
+    }
+    file=null;
+  }
+  const start=path=>({path,meta:[],count:0,binary:false});
+  for (let i=0;i<lines.length;i++) {
+    const line=lines[i];
+    if (h && line.startsWith('\\ No newline')) {
+      h.rows.push({mark:'\\',text:line.slice(2)});continue;
+    }
+    if (h && (oldLeft || newLeft)) {
+      const mark=line[0];
+      if (!['+','-',' '].includes(mark)) throw Error('Неполный блок у строки '+(i+1)+'. Проверьте исходный diff.');
+      const row={mark,text:line.slice(1)};
+      if (mark!=='+') { row.old=oldLine++;oldLeft--; }
+      if (mark!=='-') { row.new=newLine++;newLeft--; }
+      if (oldLeft<0 || newLeft<0) throw Error('Неверный размер блока у строки '+(i+1)+'.');
+      h.rows.push(row);
+      continue;
+    }
+    h=null;
+    if (/^diff --(cc|combined) |^@@@/.test(line)) throw Error('Объединённые diff слияния не поддерживаются. Сравните две версии.');
+    if (line.startsWith('diff --git ')) {
+      finish();
+      const names=line.slice(11);
+      const split=names.match(/^("(?:[^"\\]|\\.)*"|\S.*?) ("b\/.*"|b\/.*)$/);
+      file=start(pathName(split?split[2]:names));continue;
+    }
+    if (line.startsWith('--- ') && lines[i+1]?.startsWith('+++ ')) {
+      if (file?.count || file?.hasHeader) finish();
+      const from=pathName(line.slice(4)), to=pathName(lines[++i].slice(4));
+      file??=start('');
+      file.path=to==='/dev/null'?from:to;
+      file.hasHeader=true;
+      file.kind=from==='/dev/null'?'Added':to==='/dev/null'?'Deleted':'Modified';
+      continue;
+    }
+    if (!file) continue;
+    const match=line.match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(.*)$/);
+    if (match) {
+      oldLine=Number(match[1]);oldLeft=Number(match[2]??1);
+      newLine=Number(match[3]);newLeft=Number(match[4]??1);
+      h={file:file.path,kind:file.kind||'Modified',heading:match[5].trim(),rows:[],
+        line:file.kind==='Deleted'?oldLine:newLine,range:line};
+      if (!file.count && file.meta.length) h.meta=file.meta.slice();
+      add(h);
+      h=slides.at(-1);
+      file.count++;
+    } else if (line.startsWith('@@')) throw Error('Нераспознанный заголовок блока в строке '+(i+1)+'.');
+    else if (/^(?:Binary files |GIT binary patch)/.test(line)) {
+      file.binary=true;file.meta.push('Бинарное содержимое пропущено.');
+    } else if (/^(?:old mode |new mode |new file mode |deleted file mode |rename (?:from|to) |copy (?:from|to) |similarity index )/.test(line)) {
+      file.meta.push(line);
+      if (/^(rename|copy) to /.test(line)) file.path=line.replace(/^(rename|copy) to /,'');
+    } else if (file.count && /^[+-]/.test(line) && line!=='-- ') {
+      throw Error('Лишняя строка за границей блока под номером '+(i+1)+'.');
+    }
+  }
+  if (oldLeft || newLeft) throw Error('Неполный патч. Добавьте последний блок целиком.');
+  finish();
+  if (!slides.length) throw Error('Нет изменений. Используйте обычный git diff без цветовых кодов.');
+  return slides;
+}
+function outline(slides) {
+  return slides.map(({id,file,range,title,note})=>({id,file,range:range||'',title,note}));
+}
+function withNotes(slides,plan) {
+  if (!Array.isArray(plan) || plan.length!==slides.length) throw Error('Добавьте каждый слайд ровно один раз.');
+  const available=new Map(slides.map(s=>[s.id,s]));
+  return plan.map(entry=>{
+    const slide=available.get(entry?.id);
+    if (!slide || slide.file!==entry.file || (slide.range||'')!==entry.range)
+      throw Error('План не соответствует патчу. Создайте план заново.');
+    if (typeof entry.note!=='string' || entry.note.length>1200 || typeof entry.title!=='string' || entry.title.length>100)
+      throw Error('Используйте обычный текст, до 100 символов для заголовка и до 1200 для заметки.');
+    available.delete(slide.id);
+    return {...slide,title:entry.title,note:entry.note};
+  });
+}
+function totals(slides) {
+  let plus=0, minus=0;
+  for (const s of slides) for (const row of s.rows) {
+    if (row.mark==='+') plus++;
+    if (row.mark==='-') minus++;
+  }
+  return {files:new Set(slides.map(s=>s.file)).size,plus,minus};
+}
+// A GitHub-ready reading order. Leave patch lines out and escape notes as text.
+function reviewMarkdown(slides) {
+  function plain(text) {
+    return text.replace(/\s+/g,' ').replace(/[\\`*_{}[\]()<>#!|~@]/g, c=>'&#'+c.charCodeAt(0)+';');
+  }
+  const {files,plus,minus}=totals(slides);
+  const lines=['## Порядок проверки','', 'Файлов '+files+' · +'+plus+' / −'+minus, ''];
+  slides.forEach((s,i)=>{
+    const label=plain(s.title||s.file);
+    const ref=plain(s.file)+(s.line?' · '+(s.kind==='Deleted'?'до изменения, ':'')+'строка '+s.line:'');
+    lines.push((i+1)+'. **'+label+'**'+(s.title?' — '+ref:ref.slice(label.length)));
+    if (s.note) lines.push('   '+plain(s.note));
+  });
+  return lines.concat(['','[HunkDeck](https://github.com/2Adomatik/hunkdeck)','']).join('\n');
+}
+if (typeof module!=='undefined') module.exports={parsePatch,totals,outline,withNotes,reviewMarkdown};
+
+const $=id=>document.getElementById(id);
+const demo=[
+  'diff --git a/src/session.ts b/src/session.ts',
+  '--- a/src/session.ts',
+  '+++ b/src/session.ts',
+  '@@ -18,6 +18,9 @@ export function getSession(id: string) {',
+  '   const session = cache.get(id);',
+  '   if (!session) return null;',
+  ' ',
+  '-  if (session.expiresAt < Date.now()) return null;',
+  '+  if (session.expiresAt <= Date.now()) {',
+  '+    cache.delete(id);',
+  '+    return null;',
+  '+  }',
+  '   return session;',
+  ' }',
+  'diff --git a/src/clock.ts b/src/clock.ts',
+  '--- a/src/clock.ts',
+  '+++ b/src/clock.ts',
+  '@@ -6,3 +6,3 @@',
+  ' export function expiresAt(ttlSeconds: number) {',
+  '-  return Date.now() + ttlSeconds;',
+  '+  return Date.now() + ttlSeconds * 1000;',
+  ' }',
+  'diff --git a/test/session.test.ts b/test/session.test.ts',
+  '--- a/test/session.test.ts',
+  '+++ b/test/session.test.ts',
+  '@@ -40,1 +40,7 @@',
+  ' });',
+  '+',
+  "+it('удаляет сессию в момент истечения срока', () => {",
+  "+  cache.set('demo', { expiresAt: Date.now() });",
+  "+  expect(getSession('demo')).toBeNull();",
+  "+  expect(cache.has('demo')).toBe(false);",
+  '+});',
+  'diff --git a/docs/sessions.md b/docs/sessions.md',
+  '--- a/docs/sessions.md',
+  '+++ b/docs/sessions.md',
+  '@@ -2,2 +2,3 @@',
+  ' ## Срок жизни',
+  '-Задайте TTL числом.',
+  '+Задайте TTL в секундах. Сессия истекает в указанный момент.',
+  '+При следующем обращении запись удаляется из кеша.'
+].join('\n');
+function sample() {
+  const slides=parsePatch(demo);
+  const titles=['Очистка кеша сессий','Единицы времени','Тест на границе срока','Описание кеша'];
+  const notes=[
+    'Раньше истёкшие сессии оставались в памяти. Проверьте, что при точном совпадении времени сессия удаляется из кеша до выхода из функции.',
+    'На вход приходят секунды, а часы возвращают миллисекунды. Проверьте места вызова, чтобы не выполнить пересчёт дважды.',
+    'Тест проверяет результат функции и состояние кеша. Как зафиксировать время, чтобы проверить именно момент истечения сессии?',
+    'Срок жизни проверяется при обращении. Фоновая очистка просроченных сессий не предусмотрена.'
+  ];
+  return slides.map((slide,i)=>({...slide,title:titles[i],note:notes[i]}));
+}
+const embedded=JSON.parse($('data').textContent);
+// Keep a pristine template with no patch, user input, or rendered code in it.
+$('data').textContent='null';
+const template=document.documentElement.cloneNode(true);
+let slides=embedded||sample(), isDemo=!embedded, index=0, dirty=false;
+const pad=n=>String(n).padStart(2,'0');
+const kindOf=s=>({Added:'Добавление',Deleted:'Удаление',Modified:'Изменение',Binary:'Бинарный файл',Metadata:'Метаданные'})[s.kind]||s.kind;
+const el=(tag,txt,cls='')=>{
+  const node=document.createElement(tag);node.className=cls;node.textContent=txt;
+  return node;
+};
+const nameOf=s=>s.file.split('/').at(-1)||s.file;
+function counts(target,items) {
+  const t=totals(items);
+  target.append(el('span','+'+t.plus,'plus'),' ',el('span','−'+t.minus,'minus'));
+}
+function renderList() {
+  $('summary').replaceChildren();
+  const t=totals(slides);
+  $('summary').append((isDemo?'Пример · ':'')+'Файлов '+t.files+' · Слайдов '+slides.length+'   ');
+  counts($('summary'),slides);
+  const list=$('list');list.replaceChildren();
+  slides.forEach((s,i)=>{
+    const li=el('li',''),btn=el('button','');
+    btn.title=s.file+(s.line?':'+s.line:'');
+    btn.append(el('span',pad(i+1),'idx'),el('strong',s.title||nameOf(s)),
+      el('span',s.title?nameOf(s):kindOf(s)+(s.line?' · L'+s.line:''),'detail'));
+    btn.onclick=()=>show(i);
+    li.append(btn);list.append(li);
+  });
+}
+function show(next) {
+  if (next<0 || next>=slides.length) return;
+  index=next;
+  const s=slides[index];
+  $('list').querySelector('[aria-current]')?.removeAttribute('aria-current');
+  const current=$('list').children[index].firstElementChild;
+  current.setAttribute('aria-current','step');
+  if (current.offsetParent) {
+    const list=$('list');
+    const box=current.getBoundingClientRect(), bounds=list.getBoundingClientRect();
+    if (box.left<bounds.left || box.right>bounds.right) list.scrollLeft+=box.left-bounds.left;
+    if (box.top<bounds.top || box.bottom>bounds.bottom) list.scrollTop+=box.top-bounds.top;
+  }
+  $('title').textContent=s.title||nameOf(s);
+  $('note').textContent=s.note||s.heading||'';
+  $('note').hidden=!$('note').textContent;
+  $('position').textContent='Слайд '+pad(index+1)+' / '+pad(slides.length);
+  $('kind').textContent=kindOf(s);
+  $('path').textContent=s.file+(s.line?':'+s.line:'');
+  $('delta').replaceChildren();
+  counts($('delta'),[s]);
+  const code=$('code');
+  code.replaceChildren();code.scrollTop=0;code.scrollLeft=0;
+  for (const meta of s.meta||[]) code.append(el('div',meta,'line hunk'));
+  if (s.range) code.append(el('div',s.range,'line hunk'));
+  let offset=0;
+  function chunk() {
+    code.querySelector('button')?.remove();
+    const frag=document.createDocumentFragment();
+    for (const row of s.rows.slice(offset,offset+500)) {
+      const cls=row.mark==='+'?'add':row.mark==='-'?'del':'';
+      const line=el('div','','line '+cls);
+      line.append(el('i',row.old??''),el('i',row.new??''),el('b',row.mark),el('span',row.text));
+      frag.append(line);
+    }
+    offset+=500;
+    if (offset<s.rows.length) {
+      const more=el('button','Показать ещё строки. Осталось '+(s.rows.length-offset));
+      more.onclick=chunk;frag.append(more);
+    }
+    code.append(frag);
+  }
+  chunk();
+  $('prev').disabled=$('up').disabled=index===0;
+  $('next').disabled=$('down').disabled=index===slides.length-1;
+  $('progress').firstElementChild.style.width=(100*(index+1)/slides.length)+'%';
+  $('status').textContent=dirty?'Изменения пока в памяти. Скачайте HTML, чтобы сохранить их.':isDemo?'Перетащите патч в окно для разбора':'Локальный разбор · Код остаётся в этой вкладке';
+}
+function move(step) {
+  const to=index+step;
+  if (!slides[to]) return;
+  [slides[index],slides[to]]=[slides[to],slides[index]];
+  dirty=true;renderList();show(to);
+}
+$('up').onclick=()=>move(-1);
+$('down').onclick=()=>move(1);
+$('prev').onclick=()=>show(index-1);
+$('next').onclick=()=>show(index+1);
+$('focus').onclick=()=>{
+  const on=document.body.classList.toggle('focus');
+  $('focus').textContent=on?'Выйти из показа':'Показ';
+  show(index);
+};
+$('import').onclick=()=>{$('error').textContent='';$('inputDialog').showModal();};
+$('choose').onclick=()=>$('file').click();
+async function inputFile(file) {
+  if (!file) return;
+  if (!$('inputDialog').open) $('import').click();
+  try {
+    if (file.size>5*1024*1024) throw Error('Максимальный размер файла — 5 МиБ.');
+    $('patch').value=await file.text();$('error').textContent='';
+  } catch(e) { $('error').textContent=e.message; }
+}
+$('file').onchange=e=>{inputFile(e.target.files[0]);e.target.value='';};
+$('apply').onclick=()=>{
+  try {
+    const result=parsePatch($('patch').value);
+    slides=result;isDemo=false;dirty=false;
+    renderList();show(0);$('patch').value='';$('inputDialog').close();
+  } catch (e) { $('error').textContent=e.message; }
+};
+$('edit').onclick=()=>{
+  $('caption').value=slides[index].title;
+  $('caption').placeholder=nameOf(slides[index]);
+  $('comment').value=slides[index].note;
+  $('notes').showModal();$('caption').focus();
+};
+$('update').onclick=()=>{
+  slides[index].title=$('caption').value.trim();slides[index].note=$('comment').value.trim();
+  dirty=true;$('notes').close();renderList();show(index);
+};
+$('save').onclick=()=>$('confirm').showModal();
+function download(blob,name) {
+  const a=el('a','');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+$('markdown').onclick=()=>{
+  download(new Blob([reviewMarkdown(slides)],{type:'text/markdown;charset=utf-8'}),'review.md');
+  $('confirm').close();
+};
+$('download').onclick=()=>{
+  const copy=template.cloneNode(true);
+  copy.querySelector('#data').textContent=JSON.stringify(slides).replace(/</g,'\\u003c');
+  const blob=new Blob(['<!doctype html>\n',copy.outerHTML],{type:'text/html;charset=utf-8'});
+  download(blob,'review.html');
+  $('confirm').close();dirty=false;show(index);
+};
+document.querySelectorAll('.close').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+document.ondragover=e=>e.preventDefault();
+document.ondrop=e=>{e.preventDefault();if (!document.querySelector('dialog[open]')) inputFile(e.dataTransfer.files[0]);};
+document.onkeydown=e=>{
+  if (e.altKey||e.ctrlKey||e.metaKey||document.querySelector('dialog[open]')) return;
+  if (e.target===$('code') && $('code').scrollWidth>$('code').clientWidth && e.key.startsWith('Arrow')) return;
+  if (e.key==='ArrowRight') show(index+1);
+  if (e.key==='ArrowLeft') show(index-1);
+  if (e.key.toLowerCase()==='e') $('edit').click();
+  if (e.key.toLowerCase()==='f' || (e.key==='Escape' && document.body.classList.contains('focus'))) $('focus').click();
+};
+renderList();show(0);</script>
+</body></html>
